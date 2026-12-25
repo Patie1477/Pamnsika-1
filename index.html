@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pamnsika - Sell Smart</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f4f6f3;color:#17251b}
+header{background:#0b6b35;color:#fff;padding:22px 16px;text-align:center}
+header h1{margin:0;font-size:34px}
+header p{margin:6px 0 0;opacity:.9}
+main{max-width:760px;margin:auto;padding:14px}
+.card{background:#fff;border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 2px 10px rgba(0,0,0,.07)}
+h2{margin-top:0;color:#0b6b35}
+input,select,textarea{width:100%;padding:12px;margin:6px 0;border:1px solid #ccd6ce;border-radius:10px;font-size:16px}
+button{width:100%;padding:13px;border:0;border-radius:10px;background:#0b6b35;color:#fff;font-weight:bold;font-size:16px;margin-top:8px}
+button.alt{background:#f2b705;color:#17251b}
+.product{border:1px solid #e1e8e2;border-radius:12px;padding:12px;margin:10px 0}
+.price{color:#0b6b35;font-weight:bold;font-size:18px}
+a.wa{display:block;text-align:center;background:#25d366;color:#fff;text-decoration:none;padding:12px;border-radius:10px;font-weight:bold;margin-top:8px}
+.small{font-size:14px;color:#5b6b5f}
+#captionOut{white-space:pre-wrap;background:#f4f6f3;padding:12px;border-radius:10px}
+</style>
+</head>
+<body>
+<header>
+<h1>🛒 Pamnsika</h1>
+<p>Help small shops sell on WhatsApp, Facebook & TikTok</p>
+</header>
+
+<main>
+<section class="card">
+<h2>1. My Shop</h2>
+<input id="shopName" placeholder="Shop name e.g. Nkosi General Dealers">
+<input id="shopLocation" placeholder="Location e.g. Area 25, Lilongwe">
+<input id="shopPhone" placeholder="WhatsApp number e.g. 265999000000">
+<button onclick="saveShop()">Save Shop</button>
+<p class="small" id="shopMsg"></p>
+</section>
+
+<section class="card">
+<h2>2. Add Product</h2>
+<input id="pName" placeholder="Product name e.g. Cooking Oil 2L">
+<input id="pPrice" type="number" placeholder="Price in MK e.g. 9500">
+<textarea id="pDesc" placeholder="Short description"></textarea>
+<button onclick="addProduct()">Add Product</button>
+</section>
+
+<section class="card">
+<h2>3. My Catalogue</h2>
+<div id="catalogue"></div>
+</section>
+
+<section class="card">
+<h2>4. Caption Generator</h2>
+<select id="capProduct"></select>
+<select id="capTone">
+<option value="promo">Promotion / Special Offer</option>
+<option value="new">New Stock</option>
+<option value="friendly">Friendly</option>
+</select>
+<button class="alt" onclick="makeCaption()">Generate Caption</button>
+<div id="captionOut">Your caption will appear here...</div>
+<button onclick="copyCaption()">Copy Caption</button>
+</section>
+
+<section class="card">
+<h2>5. Content Planner</h2>
+<input id="planDay" placeholder="Day e.g. Monday">
+<input id="planIdea" placeholder="Post idea e.g. Post cooking oil promo">
+<button onclick="addPlan()">Add to Plan</button>
+<div id="plans"></div>
+</section>
+
+<section class="card">
+<h2>6. Customers</h2>
+<input id="cName" placeholder="Customer name">
+<input id="cPhone" placeholder="Customer WhatsApp e.g. 265888000000">
+<button onclick="addCustomer()">Save Customer</button>
+<div id="customers"></div>
+</section>
+</main>
+
+<script>
+let shop=JSON.parse(localStorage.getItem('pamnsika_shop')||'{}');
+let products=JSON.parse(localStorage.getItem('pamnsika_products')||'[]');
+let plans=JSON.parse(localStorage.getItem('pamnsika_plans')||'[]');
+let customers=JSON.parse(localStorage.getItem('pamnsika_customers')||'[]');
+const $=id=>document.getElementById(id);
+const money=n=>'MK '+Number(n).toLocaleString();
+
+function saveShop(){
+ shop={name:$('shopName').value,location:$('shopLocation').value,phone:$('shopPhone').value.replace(/\D/g,'')};
+ localStorage.setItem('pamnsika_shop',JSON.stringify(shop));
+ $('shopMsg').textContent='Saved: '+shop.name+', '+shop.location;
+ render();
+}
+function addProduct(){
+ if(!$('pName').value||!$('pPrice').value)return alert('Enter product and price');
+ products.push({name:$('pName').value,price:$('pPrice').value,desc:$('pDesc').value});
+ localStorage.setItem('pamnsika_products',JSON.stringify(products));
+ $('pName').value=$('pPrice').value=$('pDesc').value=''; render();
+}
+function makeCaption(){
+ const p=products[$('capProduct').value]; if(!p)return alert('Add a product first');
+ const tone=$('capTone').value; let text='';
+ if(tone==='promo')text=`🔥 SPECIAL OFFER pa ${shop.name||'Pamnsika'}! 🔥\n\n${p.name} now only ${money(p.price)}!\n${p.desc}\n\n📍 ${shop.location||''}\n📲 Order on WhatsApp now, stock is limited!\n\n#Pamnsika #MalawiBusiness #ShopLocalMW`;
+ if(tone==='new')text=`✨ NEW STOCK ALERT! ✨\n\n${p.name} is now available at ${shop.name||'our shop'} for ${money(p.price)}.\n${p.desc}\n\n📍 ${shop.location||''}\nInbox us to order today!\n\n#NewStock #Pamnsika #Malawi`;
+ if(tone==='friendly')text=`Moni nonse! 👋\n\nLero tili ndi ${p.name} pa ${money(p.price)} kokha.\n${p.desc}\n\nTipezeni ku ${shop.location||'shop kwathu'} kapena titumizireni WhatsApp.\nZikomo pothandiza business ya kwathu! ❤️\n\n#Pamnsika #SupportLocal`;
+ $('captionOut').textContent=text;
+}
+function copyCaption(){navigator.clipboard.writeText($('captionOut').textContent);alert('Caption copied! Paste it on Facebook, WhatsApp or TikTok.')}
+function addPlan(){
+ plans.push({day:$('planDay').value,idea:$('planIdea').value});
+ localStorage.setItem('pamnsika_plans',JSON.stringify(plans));
+ $('planDay').value=$('planIdea').value=''; render();
+}
+function addCustomer(){
+ customers.push({name:$('cName').value,phone:$('cPhone').value.replace(/\D/g,'')});
+ localStorage.setItem('pamnsika_customers',JSON.stringify(customers));
+ $('cName').value=$('cPhone').value=''; render();
+}
+function render(){
+ $('shopName').value=shop.name||'';$('shopLocation').value=shop.location||'';$('shopPhone').value=shop.phone||'';
+ $('catalogue').innerHTML=products.length?products.map(p=>`
+  <div class="product"><b>${p.name}</b><div class="price">${money(p.price)}</div>
+  <p>${p.desc||''}</p>
+  <a class="wa" target="_blank" href="https://wa.me/${shop.phone||''}?text=${encodeURIComponent('Moni, ndikufuna kugula '+p.name+' ya '+money(p.price))}">Order on WhatsApp</a></div>`).join('')
+  :'<p class="small">No products yet. Add your first product above.</p>';
+ $('capProduct').innerHTML=products.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('');
+ $('plans').innerHTML=plans.map(p=>`<p>📅 <b>${p.day}:</b> ${p.idea}</p>`).join('');
+ $('customers').innerHTML=customers.map(c=>`<div class="product"><b>${c.name}</b>
+  <a class="wa" target="_blank" href="https://wa.me/${c.phone}?text=${encodeURIComponent('Moni '+c.name+', tili ndi katundu watsopano ku '+(shop.name||'shop kwathu')+'!')}">Message on WhatsApp</a></div>`).join('');
+}
+render();
+</script>
+</body>
+</html>
